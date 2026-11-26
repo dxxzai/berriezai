@@ -7,6 +7,7 @@ const chapters = defineCollection({
   title: z.string(),
   chapter: z.number(),
   date: z.date().optional(),
+  legacyDiscussion: z.union([z.number(), z.string()]).optional()
 })
 });
 

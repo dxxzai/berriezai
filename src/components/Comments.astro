@@ -1,19 +1,92 @@
+---
+interface Props {
+  legacyDiscussion?: string | number;
+}
+
+const { legacyDiscussion } = Astro.props;
+---
+
+{/* 1. Active comments for the current pathname */}
 <div id="giscus"></div>
 
+<script
+  src="https://giscus.app/client.js"
+  data-repo="dxxzai/berriezai"
+  data-repo-id="R_kgDOTkTK4g"
+  data-category="General"
+  data-category-id="DIC_kwDOTkTK4s4DCaVc"
+  data-mapping="pathname"
+  data-strict="0"
+  data-reactions-enabled="1"
+  data-emit-metadata="0"
+  data-input-position="top"
+  data-theme="light"
+  data-lang="en"
+  crossorigin="anonymous"
+  data-loading="lazy"
+  async
+></script>
 
-<script src="https://giscus.app/client.js"
-        data-repo="dxxzai/berriezai"
-        data-repo-id="R_kgDOTkTK4g"
-        data-category="General"
-        data-category-id="DIC_kwDOTkTK4s4DCaVc"
-        data-mapping="pathname"
-        data-strict="0"
-        data-reactions-enabled="1"
-        data-emit-metadata="0"
-        data-input-position="top"
-        data-theme="light"
-        data-lang="en"
-        crossorigin="anonymous"
-        data-loading="lazy" 
-        async>
+{/* 2. Automatically displayed locked archive for moved chapters */}
+{legacyDiscussion && (
+  <section style="margin-top: 3rem; padding-top: 1.5rem;">
+    <i><p style="text-align:center; font-size:14px">old comments :)</p></i>
+    <div id="giscus-archive" data-discussion-number={legacyDiscussion}></div>
+  </section>
+)}
+
+<script>
+  const archiveContainer = document.getElementById('giscus-archive');
+  const discussionNumber = archiveContainer?.dataset.discussionNumber;
+  const getTheme = () => (document.body.classList.contains('dark') ? 'dark' : 'light');
+
+  let archiveFrame: HTMLIFrameElement | null = null;
+
+  if (archiveContainer && discussionNumber) {
+    const params = new URLSearchParams({
+      repo: 'dxxzai/berriezai',
+      repoId: 'R_kgDOTkTK4g',
+      category: 'General',
+      categoryId: 'DIC_kwDOTkTK4s4DCaVc',
+      mapping: 'number',
+      number: discussionNumber,
+      strict: '0',
+      reactionsEnabled: '1',
+      emitMetadata: '0',
+      inputPosition: 'bottom',
+      theme: getTheme(),
+      lang: 'en',
+      origin: window.location.href,
+    });
+
+    archiveFrame = document.createElement('iframe');
+    archiveFrame.title = 'Archived Giscus Comments';
+    archiveFrame.className = 'giscus-frame';
+    archiveFrame.src = `https://giscus.app/en/widget?${params.toString()}`;
+    archiveFrame.style.cssText = 'width: 100%; border: none; min-height: 150px;';
+    archiveFrame.loading = 'lazy';
+    archiveContainer.appendChild(archiveFrame);
+
+    new MutationObserver(() => {
+      archiveFrame?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: getTheme() } } },
+        'https://giscus.app'
+      );
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  window.addEventListener(
+    'message',
+    (event) => {
+      if (event.origin !== 'https://giscus.app' || !archiveFrame) return;
+      if (event.source !== archiveFrame.contentWindow) return;
+
+      const height = event.data?.giscus?.resizeHeight;
+      if (height) {
+        event.stopImmediatePropagation();
+        archiveFrame.style.height = `${height}px`;
+      }
+    },
+    true
+  );
 </script>
